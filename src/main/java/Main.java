@@ -1262,9 +1262,14 @@ public class Main {
             byte[] a = getBits(store.get(command.get(3)));
             byte[] b = getBits(store.get(command.get(4)));
 
-            byte[] result = new byte[a.length];
-            for(int i = 0; i < a.length; i++){
-                result[i] = (byte) (a[i] & b[i]);
+            int len = Math.max(a.length, b.length);
+
+            byte[] result = new byte[len];
+            for(int i = 0; i < len; i++){
+                int x = (i < a.length) ? a[i] : 0;
+                int y = (i < b.length) ? b[i] : 0;
+
+                result[i] = (byte) (x & y);
             }
 
             store.put(dest, new Entry(result, Long.MAX_VALUE));
