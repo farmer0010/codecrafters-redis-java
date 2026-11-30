@@ -1114,7 +1114,7 @@ public class Main {
             int s_d = (score == null ? 0 : 1);
 
             if(s_d == 0){
-                out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+                out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
                 return;
             }
             else{
