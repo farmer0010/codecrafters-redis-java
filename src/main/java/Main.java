@@ -1094,7 +1094,7 @@ public class Main {
             if(score == null){
                 out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
             }
-            writeBulk(out, score);
+            writeBulk(out, String.valueOf(score));
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
