@@ -1109,13 +1109,18 @@ public class Main {
 
             RedisZSet zset = (RedisZSet) entry.value();
 
-            double rem_n = zset.scores().remove(member);
+            Double score = zset.scores().get(member);
 
-            if(rem_n == 0){
-                out.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
+            int s_d = (score == null ? 0 : 1);
+
+            if(s_d == 0){
+                out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
                 return;
             }
-            out.write((":" + rem_n + "\r\n").getBytes(StandardCharsets.UTF_8));
+            else{
+                zset.ordered().remove(new ZMember(score, member));
+                out.write((":" + s_d + "\r\n").getBytes(StandardCharsets.UTF_8));
+            }
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
