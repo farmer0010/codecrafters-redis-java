@@ -27,6 +27,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.Comparator;
+import java.util.Arrays;
 
 public class Main {
     private record Entry(Object value, long expiresAt) {}
@@ -1104,12 +1105,12 @@ public class Main {
             Entry entry = store.get(key);
 
             if(entry == null){
-                out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+                out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
             }
 
             RedisZSet zset = (RedisZSet) entry.value();
 
-            Double score = zset.scores().get(member);
+            Double score = zset.scores().remove(member);
 
             int s_d = (score == null ? 0 : 1);
 
@@ -1121,6 +1122,45 @@ public class Main {
                 zset.ordered().remove(new ZMember(score, member));
                 out.write((":" + s_d + "\r\n").getBytes(StandardCharsets.UTF_8));
             }
+        }
+
+        else if(name.equalsIgnoreCase("SETBIT")){
+            String key = command.get(1);
+            int offset = Integer.parseInt(command.get(2));
+            int value = Integer.parseInt(command.get(3));
+
+            int byteIdx = offset / 8;
+            int mask = 1 << (7 - offset % 8);
+
+            Entry entry = store.get(key);
+            byte[] bits;
+
+            if(entry == null){
+                bits = new byte[0];
+            }
+            else if(entry.value() instanceof byte[] b){
+                bits = b;
+            }
+            else{
+                bits = ((String) entry.value()).getBytes(StandardCharsets.UTF_8);
+            }
+
+            if(bits.length <= byteIdx){
+                bits = Arrays.copyOf(bits, byteIdx + 1);
+            }
+
+            int old = ((bits[byteIdx] & mask) != 0) ? 1 : 0;
+
+            if(value == 1){
+                bits[byteIdx] |= mask;
+            }
+            else{
+                bits[byteIdx] &= ~mask;
+            }
+
+            long expiresAt = (entry == null) ? Long.MAX_VALUE : entry.expiresAt();
+            store.put(key, new Entry(bits, expiresAt));
+            out.write((":" + old + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
