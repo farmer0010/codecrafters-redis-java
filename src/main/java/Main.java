@@ -51,7 +51,7 @@ public class Main {
     private static final Map<OutputStream, Long> replicaAcks = new ConcurrentHashMap<>();
     private static final Map<String, String> config = new ConcurrentHashMap<>();
     private static FileOutputStream aofOut = null;
-    private static final Map<String, Set<OutputStream>> 콛channelSubs = new ConcurrentHashMap<>();
+    private static final Map<String, Set<OutputStream>> channelSubs = new ConcurrentHashMap<>();
 
     public static void main(String[] args) {
         System.out.println("Logs from your program will appear here!");
@@ -996,7 +996,7 @@ public class Main {
             }
             zset.ordered().add(new ZMember(score, member));
 
-            int added = (old == null ? 0 : 1);
+            int added = (old == null ? 1 : 0);
             out.write((":" + added + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
 
