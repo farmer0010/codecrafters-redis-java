@@ -1032,6 +1032,7 @@ public class Main {
 
             if(entry == null){
                 out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
             }
 
             RedisZSet zset = (RedisZSet) entry.value();
@@ -1059,6 +1060,26 @@ public class Main {
                 names.add(m.member());
             }
             out.write(encodeCommand(names));
+        }
+
+        else if(name.equalsIgnoreCase("ZCARD")){
+            String key = command.get(1);
+            String member = command.get(2);
+            Entry entry = store.get(key);
+
+            if(entry == null){
+                out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+            }
+
+            RedisZSet zset = (RedisZSet) entry.value();
+
+            int size = zset.scores().size();
+
+            if(size == 0){
+                out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+            }
+
+            out.write((":" + size + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
