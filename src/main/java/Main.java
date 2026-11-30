@@ -1258,6 +1258,7 @@ public class Main {
 
         else if(name.equalsIgnoreCase("BITOP")){
             String dest =  command.get(2);
+            String op = command.get(1);
 
             byte[] a = getBits(store.get(command.get(3)));
             byte[] b = getBits(store.get(command.get(4)));
@@ -1269,7 +1270,12 @@ public class Main {
                 int x = (i < a.length) ? a[i] : 0;
                 int y = (i < b.length) ? b[i] : 0;
 
-                result[i] = (byte) (x & y);
+                if(op.equals("OR")){
+                    result[i] = (byte) (x | y);
+                }
+                else{
+                    result[i] = (byte) (x & y);
+                }
             }
 
             store.put(dest, new Entry(result, Long.MAX_VALUE));
