@@ -1163,6 +1163,34 @@ public class Main {
             out.write((":" + old + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
 
+        else if(name.equalsIgnoreCase("GETBIT")){
+            String key = command.get(1);
+            int offset = Integer.parseInt(command.get(2));
+            int byteIdx = offset / 8;
+            int mask = 1 << (7 - offset % 8);
+
+            Entry entry = store.get(key);
+            if(entry == null){
+                out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+
+            byte[] bits;
+            if(entry.value() instanceof byte[] b){
+                bits = b;
+            }
+            else{
+                bits = ((String) entry.value()).getBytes(StandardCharsets.UTF_8);
+            }
+
+            if(bits.length <= byteIdx){
+                out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+            }
+
+            int bit = ((bits[byteIdx] & mask) != 0) ? 1 : 0;
+            out.write((":" + bit + "\r\n").getBytes(StandardCharsets.UTF_8));
+        }
+
         else if(name.equalsIgnoreCase("TYPE")){
             String key = command.get(1);
             Entry entry = store.get(key);
