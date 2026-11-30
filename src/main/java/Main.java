@@ -1006,7 +1006,7 @@ public class Main {
             Entry entry = store.get(key);
 
             if(entry == null){
-                out.write(":-1\r\n".getBytes(StandardCharsets.UTF_8));
+                out.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
                 return;
             }
 
@@ -1014,7 +1014,7 @@ public class Main {
             Double score = zset.scores().get(member);
 
             if(score == null){
-                out.write(":-1\r\n".getBytes(StandardCharsets.UTF_8));
+                out.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
                 return;
             }
 
