@@ -1206,13 +1206,14 @@ public class Main {
             Entry entry = store.get(key);
             if(entry == null){
                 out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
             }
 
             if(entry.value() instanceof byte[] b){
                 out.write((":" + b.length + "\r\n").getBytes(StandardCharsets.UTF_8));
             }
             else if(entry.value() instanceof String s){
-                out.write((":" + s.getBytes(UTF_8).length + "\r\n").getBytes(StandardCharsets.UTF_8));
+                out.write((":" + s.getBytes(StandardCharsets.UTF_8).length + "\r\n").getBytes(StandardCharsets.UTF_8));
             }
         }
 
