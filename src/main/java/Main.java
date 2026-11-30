@@ -1113,10 +1113,9 @@ public class Main {
 
             if(rem_n == 0){
                 out.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
             }
-            else{
-                out.write((":" + rem_n + "\r\n").getBytes(StandardCharsets.UTF_8));
-            }
+            out.write((":" + rem_n + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
