@@ -1023,6 +1023,35 @@ public class Main {
 
         }
 
+        else if(name.equalsIgnoreCase("ZRANGE")){
+            String key = command.get(1);
+            int start = Integer.parseInt(command.get(2));
+            int stop = Integer.parseInt(command.get(3));
+            Entry entry = store.get(key);
+
+            if(entry == null){
+                out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+            }
+
+            RedisZSet zset = (RedisZSet) entry.value();
+            List<ZMember> all = new ArrayList<>(zset.ordered());
+
+            int size = all.size();
+            int to = Math.min(stop + 1, size);
+
+            if(start >= to){
+                out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+
+            List<String> names = new ArrayList<>();
+
+            for(ZMember m : all.subList(start, to)){
+                names.add(m.member());
+            }
+            out.write(encodeCommand(names));
+        }
+
         else if(name.equalsIgnoreCase("TYPE")){
             String key = command.get(1);
             Entry entry = store.get(key);
