@@ -1027,6 +1027,7 @@ public class Main {
             String key = command.get(1);
             int start = Integer.parseInt(command.get(2));
             int stop = Integer.parseInt(command.get(3));
+
             Entry entry = store.get(key);
 
             if(entry == null){
@@ -1038,6 +1039,13 @@ public class Main {
 
             int size = all.size();
             int to = Math.min(stop + 1, size);
+
+            if(start < 0){
+                start = size - Math.abs(start);
+            }
+            if(stop < 0){
+                stop = size - Math.abs(stop);
+            }
 
             if(start >= to){
                 out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
