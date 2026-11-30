@@ -1084,7 +1084,7 @@ public class Main {
             Entry entry = store.get(key);
 
             if(entry == null){
-                out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+                out.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
                 return;
             }
 
@@ -1092,9 +1092,31 @@ public class Main {
 
             Double score = zset.scores().get(member);
             if(score == null){
-                out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+                out.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
             }
             writeBulk(out, String.valueOf(score));
+        }
+        else if(name.equalsIgnoreCase("ZREM")){
+            String key = command.get(1);
+            String member = command.get(2);
+
+            Entry entry = store.get(key);
+
+            if(entry == null){
+                out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+            }
+
+            RedisZSet zset = (RedisZSet) entry.value();
+
+            int rem_n = zset.scores().remove(member);
+
+            if(rem_n == 0){
+                out.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
+            }
+            else{
+                out.write((":" + rem_n + "\r\n").getBytes(StandardCharsets.UTF_8));
+            }
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
