@@ -469,7 +469,14 @@ public class Main {
                 out.write(("$" + bytes.length + "\r\n").getBytes(StandardCharsets.UTF_8));
                 out.write(bytes);
                 out.write("\r\n".getBytes(StandardCharsets.UTF_8));
-            } else {
+            }
+            else if(entry.value() instanceof byte[] b){
+                out.write(("$" + b.length + "\r\n").getBytes(StandardCharsets.UTF_8));
+                out.write(b);
+                out.write("\r\n".getBytes(StandardCharsets.UTF_8));
+            }
+
+            else {
                 out.write("-WRONGTYPE Operation against a key holding the wrong kind of value\r\n".getBytes(StandardCharsets.UTF_8));
             }
         } else if (name.equalsIgnoreCase("RPUSH")) {
@@ -1106,6 +1113,7 @@ public class Main {
 
             if(entry == null){
                 out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
             }
 
             RedisZSet zset = (RedisZSet) entry.value();
@@ -1185,6 +1193,7 @@ public class Main {
 
             if(bits.length <= byteIdx){
                 out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
             }
 
             int bit = ((bits[byteIdx] & mask) != 0) ? 1 : 0;
