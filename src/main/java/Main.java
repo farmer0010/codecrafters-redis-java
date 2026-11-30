@@ -25,11 +25,18 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.Comparator;
 
 public class Main {
     private record Entry(Object value, long expiresAt) {}
     private record StreamEntry(String id, Map<String, String> fields){}
     private record RedisStream(List<StreamEntry> entries){}
+    private record ZMember(double score, String member) {}
+    private record RedisZSet(Map<String, Double> scores, TreeSet<ZMember> ordered) {}
+    private static final Comparator<ZMember> Z_ORDER =
+            Comparator.comparingDouble(ZMember::score).thenComparing(ZMember::member);
+
 
     private static final Map<String, Entry> store = new ConcurrentHashMap<>();
     private static final Map<String, Queue<BlockingQueue<String>>> waiters = new ConcurrentHashMap<>();
@@ -967,6 +974,26 @@ public class Main {
             versions.merge(key, 1L, Long::sum);
             out.write((":" + n + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
+        else if(name.equalsIgnoreCase("ZADD")){
+            String key = command.get(1);
+            double score = Double.parseDouble(command.get(2));
+            String member = command.get(3);
+            Entry entry = store.get(key);
+            RedisZSet zset;
+
+            if(entry == null){
+                zset = new RedisZSet(new HashMap<>(), new TreeSet<>(Z_ORDER));
+                store.put(key, new Entry(zset, Long.MAX_VALUE));
+            }
+            else{
+                zset = (RedisZSet) entry.value();
+            }
+
+            zset.scores().put(member, score);
+            zset.ordered().add(new ZMember(score, member));
+            out.write((":" + zset.scores().size() + "\r\n").getBytes(StandardCharsets.UTF_8));
+        }
+
         else if(name.equalsIgnoreCase("TYPE")){
             String key = command.get(1);
             Entry entry = store.get(key);
