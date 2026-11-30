@@ -1078,6 +1078,25 @@ public class Main {
             out.write((":" + size + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
 
+        else if(name.equalsIgnoreCase("ZSCORE")){
+            String key = command.get(1);
+            String member = command.get(2);
+            Entry entry = store.get(key);
+
+            if(entry == null){
+                out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+
+            RedisZSet zset = (RedisZSet) entry.value();
+
+            Double score = zset.scores().get(member);
+            if(score == null){
+                out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+            }
+            writeBulk(out, score);
+        }
+
         else if(name.equalsIgnoreCase("TYPE")){
             String key = command.get(1);
             Entry entry = store.get(key);
