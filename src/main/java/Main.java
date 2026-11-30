@@ -1256,6 +1256,21 @@ public class Main {
             out.write((":" + count + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
 
+        else if(name.equalsIgnoreCase("BITOP")){
+            String dest =  command.get(2);
+
+            byte[] a = getBits(store.get(command.get(3)));
+            byte[] b = getBits(store.get(command.get(4)));
+
+            byte[] result = new byte[a.length];
+            for(int i = 0; i < a.length; i++){
+                result[i] = (byte) (a[i] & b[i]);
+            }
+
+            store.put(dest, new Entry(result, Long.MAX_VALUE));
+            out.write((":" + result.length + "\r\n").getBytes(StandardCharsets.UTF_8));
+        }
+
         else if(name.equalsIgnoreCase("TYPE")){
             String key = command.get(1);
             Entry entry = store.get(key);
@@ -1339,6 +1354,16 @@ public class Main {
         out.write(("$" + b.length + "\r\n").getBytes(StandardCharsets.UTF_8));
         out.write(b);
         out.write("\r\n".getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static byte[] getBits(Entry entry){
+        if(entry == null){
+            return new byte[0];
+        }
+        if(entry.value() instanceof byte[] b){
+            return b;
+        }
+        return ((String) entry.value()).getBytes(StandardCharsets.UTF_8);
     }
 
     private static boolean isAllowedInSubscribe(String name) {
