@@ -1069,6 +1069,7 @@ public class Main {
 
             if(entry == null){
                 out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
             }
 
             RedisZSet zset = (RedisZSet) entry.value();
