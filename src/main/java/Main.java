@@ -1109,7 +1109,7 @@ public class Main {
 
             RedisZSet zset = (RedisZSet) entry.value();
 
-            int rem_n = zset.scores().remove(member);
+            double rem_n = zset.scores().remove(member);
 
             if(rem_n == 0){
                 out.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
