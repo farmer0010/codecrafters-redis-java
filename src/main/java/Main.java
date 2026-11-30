@@ -1000,6 +1000,29 @@ public class Main {
             out.write((":" + added + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
 
+        else if(name.equalsIgnoreCase("ZRANK")){
+            String key = command.get(1);
+            String member = command.get(2);
+            Entry entry = store.get(key);
+
+            if(entry == null){
+                out.write(":-1\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+
+            RedisZSet zset = (RedisZSet) entry.value();
+            Double score = zset.scores().get(member);
+
+            if(score == null){
+                out.write(":-1\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+
+            int rank = zset.ordered().headSet(new ZMember(score, member)).size();
+            out.write((":" + rank + "\r\n").getBytes(StandardCharsets.UTF_8));
+
+        }
+
         else if(name.equalsIgnoreCase("TYPE")){
             String key = command.get(1);
             Entry entry = store.get(key);
