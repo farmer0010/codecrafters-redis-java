@@ -1077,6 +1077,7 @@ public class Main {
 
             if(size == 0){
                 out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
             }
 
             out.write((":" + size + "\r\n").getBytes(StandardCharsets.UTF_8));
