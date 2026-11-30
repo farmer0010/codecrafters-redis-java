@@ -1038,14 +1038,15 @@ public class Main {
             List<ZMember> all = new ArrayList<>(zset.ordered());
 
             int size = all.size();
-            int to = Math.min(stop + 1, size);
-
             if(start < 0){
                 start = size - Math.abs(start);
             }
             if(stop < 0){
                 stop = size - Math.abs(stop);
             }
+            start = Math.max(start, 0);
+
+            int to = Math.min(stop + 1, size);
 
             if(start >= to){
                 out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
