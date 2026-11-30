@@ -1219,27 +1219,36 @@ public class Main {
 
         else if(name.equalsIgnoreCase("BITCOUNT")){
             String key = command.get(1);
-
             Entry entry = store.get(key);
+
             if(entry == null){
                 out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
             }
 
             byte[] bits;
             if(entry.value() instanceof byte[] b){
                 bits = b;
             }
-            else if(entry.value() instanceof String s){
+            else{
                 bits = ((String) entry.value()).getBytes(StandardCharsets.UTF_8);
             }
 
-            int start =  Integer.parseInt(command.get(2));
-            int end = Integer.parseInt(command.get(3));
+            int start = 0;
+            int end = bits.length - 1;
+
+            if(command.size() >= 4){
+                start = Integer.parseInt(command.get(2));
+                end = Integer.parseInt(command.get(3));
+            }
+
             end = Math.min(end, bits.length - 1);
 
             if(start > end){
                 out.write(":0\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
             }
+
             int count = 0;
             for(int i = start; i <= end; i++){
                 count += Integer.bitCount(bits[i] & 0xFF);
