@@ -1323,6 +1323,31 @@ public class Main {
             out.write((":" + added + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
 
+        else if(name.equalsIgnoreCase("GEOPOS")){
+            String key = command.get(1);
+
+            Entry entry = store.get(key);
+
+            RedisZSet zset = (entry == null) ? null : (RedisZSet) entry.value();
+
+            int count = command.size() - 2;
+            out.write(("*" + count + "\r\n").getBytes(StandardCharsets.UTF_8));
+
+            for(int i = 2; i < command.size(); i++){
+                String member = command.get(i);
+
+                if(zset != null && zset.scores().containsKey(member)){
+                    out.write(("*2\r\n").getBytes(StandardCharsets.UTF_8));
+                    writeBulk(out, String.valueOf(zset.scores().get(member)));
+                    writeBulk(out, String.valueOf(zset.scores().get(member)));
+                }
+                else{
+                    out.write("*-1\r\n".getBytes(StandardCharsets.UTF_8));
+                }
+            }
+
+        }
+
         else if(name.equalsIgnoreCase("TYPE")){
             String key = command.get(1);
             Entry entry = store.get(key);
