@@ -1379,6 +1379,43 @@ public class Main {
             writeBulk(out, String.valueOf(dist));
         }
 
+        else if(name.equalsIgnoreCase("GEOSEARCH")){
+            String key = command.get(1);
+            double centerLon = Double.parseDouble(command.get(3));
+            double centerLat = Double.parseDouble(command.get(4));
+            double radius = Double.parseDouble(command.get(6));
+            String unit = command.get(7);
+
+            double meters = radius;
+            if(unit.equalsIgnoreCase("km")){
+                meters = radius * 1000;
+            }
+            else if(unit.equalsIgnoreCase("mi")){
+                meters = radius * 1609.34;
+            }
+            else if(unit.equalsIgnoreCase("ft")){
+                meters = radius * 0.3048;
+            }
+
+            List<String> found = new ArrayList<>();
+            Entry entry = store.get(key);
+
+            if(entry != null){
+                RedisZSet zset = (RedisZSet) entry.value();
+
+                for(Map.Entry<String, Double> e : zset.scores().entrySet()){
+                    double[] pos = geoDecode(e.getValue().longValue());
+                    double d = geoDistance(centerLon, centerLat, pos[0], pos[1]);
+
+                    if(d <= meters){
+                        found.add(e.getKey());
+                    }
+                }
+            }
+
+            out.write(encodeCommand(found));
+        }
+
         else if(name.equalsIgnoreCase("TYPE")){
             String key = command.get(1);
             Entry entry = store.get(key);
