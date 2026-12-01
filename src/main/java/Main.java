@@ -1293,7 +1293,26 @@ public class Main {
                 return;
             }
 
-            out.write(":1\r\n".getBytes(StandardCharsets.UTF_8));
+            Entry entry = store.get(key);
+            RedisZSet zset;
+
+            if(entry == null){
+                zset = new RedisZSet(new HashMap<>(), new TreeSet<>(Z_ORDER));
+                store.put(key, new Entry(zset, Long.MAX_VALUE));
+            }
+            else{
+                zset = (RedisZSet) entry.value();
+            }
+
+            Double old = zset.scores().put(member, longitude);
+
+            if(old != null){
+                zset.ordered().remove(new ZMember(old, member));
+            }
+            zset.ordered().add(new ZMember(longitude, member));
+
+            int added = (old == null ? 1 : 0);
+            out.write((":" + added + "\r\n").getBytes(StandardCharsets.UTF_8));
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
