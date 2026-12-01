@@ -41,6 +41,7 @@ public class Main {
     private static final double MAX_LAT = 85.05112878;
     private static final double MIN_LON = -180.0;
     private static final double MAX_LON = 180.0;
+    private static final double EARTH_RADIUS = 6372797.560856;
 
     private static final Map<String, Entry> store = new ConcurrentHashMap<>();
     private static final Map<String, Queue<BlockingQueue<String>>> waiters = new ConcurrentHashMap<>();
@@ -1349,7 +1350,33 @@ public class Main {
                     out.write("*-1\r\n".getBytes(StandardCharsets.UTF_8));
                 }
             }
+        }
 
+        else if (name.equalsIgnoreCase("GEODIST")){
+            String key = command.get(1);
+            String m1 = command.get(2);
+            String m2 = command.get(3);
+            Entry entry = store.get(key);
+
+            if(entry == null){
+                out.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+
+            RedisZSet zset = (RedisZSet) entry.value();
+            Double s1 = zset.scores().get(m1);
+            Double s2 = zset.scores().get(m2);
+
+            if(s1 == null || s2 == null){
+                out.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+
+            double[] p1 = geoDecode(s1.longValue());
+            double[] p2 = geoDecode(s2.longValue());
+            double dist = geoDistance(p1[0], p1[1], p2[0], p2[1]);
+
+            writeBulk(out, String.valueOf(dist));
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
@@ -1492,6 +1519,14 @@ public class Main {
         double lonMax = MIN_LON + (MAX_LON - MIN_LON) * ((lonN + 1) / cells);
 
         return new double[]{(lonMin + lonMax) / 2, (latMin + latMax) / 2};
+    }
+
+    private static double geoDistance(double lon1, double lat1, double lon2, double lat2){
+        double lat1r = Math.toRadians(lat1);
+        double lat2r = Math.toRadians(lat2);
+        double u = Math.sin((lat2r - lat1r) / 2);
+        double v = Math.sin(Math.toRadians(lon2 - lon1) / 2);
+        return 2.0 * EARTH_RADIUS * Math.asin(Math.sqrt(u * u + Math.cos(lat1r) * Math.cos(lat2r) * v * v));
     }
 
     private static boolean isAllowedInSubscribe(String name) {
