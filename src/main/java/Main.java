@@ -1290,7 +1290,7 @@ public class Main {
 
             if(longitude < -180.0 || longitude > 180.0 || latitude < -85.05112878 || latitude > 85.051128780 ){
                 out.write(("-ERR invalid longitude,latitude pair " + longitude + "," + latitude + "\r\n").getBytes(StandardCharsets.UTF_8));
-                break;
+                return;
             }
 
             out.write(":1\r\n".getBytes(StandardCharsets.UTF_8));
