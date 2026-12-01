@@ -1338,8 +1338,12 @@ public class Main {
 
                 if(zset != null && zset.scores().containsKey(member)){
                     out.write(("*2\r\n").getBytes(StandardCharsets.UTF_8));
-                    writeBulk(out, String.valueOf(zset.scores().get(member)));
-                    writeBulk(out, String.valueOf(zset.scores().get(member)));
+                    double score = zset.scores().get(member);
+                    double[] pos = geoDecode((long) score);
+
+                    writeBulk(out, String.valueOf(pos[0]));
+                    writeBulk(out, String.valueOf(pos[1]));
+
                 }
                 else{
                     out.write("*-1\r\n".getBytes(StandardCharsets.UTF_8));
@@ -1453,6 +1457,16 @@ public class Main {
         return v;
     }
 
+    private static long compact(long v){
+        v &= 0x5555555555555555L;
+        v = (v | (v >>> 1))  & 0x3333333333333333L;
+        v = (v | (v >>> 2))  & 0x0F0F0F0F0F0F0F0FL;
+        v = (v | (v >>> 4))  & 0x00FF00FF00FF00FFL;
+        v = (v | (v >>> 8))  & 0x0000FFFF0000FFFFL;
+        v = (v | (v >>> 16)) & 0x00000000FFFFFFFFL;
+        return v;
+    }
+
     private static long geoScore(double longtitude, double latitude){
         double latOffset = (latitude - MIN_LAT) / (MAX_LAT - MIN_LAT);
         double lonOffset = (longtitude - MIN_LON) / (MAX_LON - MIN_LON);
@@ -1464,6 +1478,20 @@ public class Main {
         long lonN = (long)lonOffset;
 
         return spread(latN) | (spread(lonN) << 1);
+    }
+
+    private static double[] geoDecode(long score){
+        long latN = compact(score);
+        long lonN = compact(score >>> 1);
+
+        double cells = (double) (1L << 26);
+
+        double latMin = MIN_LAT + (MAX_LAT - MIN_LAT) * (latN / cells);
+        double latMax = MIN_LAT + (MAX_LAT - MIN_LAT) * ((latN + 1) / cells);
+        double lonMin = MIN_LON + (MAX_LON - MIN_LON) * (lonN / cells);
+        double lonMax = MIN_LON + (MAX_LON - MIN_LON) * ((lonN + 1) / cells);
+
+        return new double[]{(lonMin + lonMax) / 2, (latMin + latMax) / 2};
     }
 
     private static boolean isAllowedInSubscribe(String name) {
