@@ -37,7 +37,10 @@ public class Main {
     private record RedisZSet(Map<String, Double> scores, TreeSet<ZMember> ordered) {}
     private static final Comparator<ZMember> Z_ORDER =
             Comparator.comparingDouble(ZMember::score).thenComparing(ZMember::member);
-
+    private static final double MIN_LAT = -85.05112878;
+    private static final double MAX_LAT = 85.05112878;
+    private static final double MIN_LON = -180.0;
+    private static final double MAX_LON = 180.0;
 
     private static final Map<String, Entry> store = new ConcurrentHashMap<>();
     private static final Map<String, Queue<BlockingQueue<String>>> waiters = new ConcurrentHashMap<>();
@@ -1103,7 +1106,10 @@ public class Main {
                 out.write("$-1\r\n".getBytes(StandardCharsets.UTF_8));
                 return;
             }
-            writeBulk(out, String.valueOf(score));
+            String text = (score == Math.floor(score) && !Double.isInfinite(score))
+                    ? String.valueOf(score.longValue())
+                    : String.valueOf(score);
+            writeBulk(out, text);
         }
         else if(name.equalsIgnoreCase("ZREM")){
             String key = command.get(1);
@@ -1288,7 +1294,7 @@ public class Main {
             double latitude = Double.parseDouble(command.get(3));
             String member = command.get(4);
 
-            if(longitude < -180.0 || longitude > 180.0 || latitude < -85.05112878 || latitude > 85.051128780 ){
+            if(longitude < MIN_LON || longitude > MAX_LON || latitude < MIN_LAT || latitude > MAX_LAT ){
                 out.write(("-ERR invalid longitude,latitude pair " + longitude + "," + latitude + "\r\n").getBytes(StandardCharsets.UTF_8));
                 return;
             }
@@ -1304,12 +1310,14 @@ public class Main {
                 zset = (RedisZSet) entry.value();
             }
 
-            Double old = zset.scores().put(member, longitude);
+            double score = geoScore(longitude, latitude);
+
+            Double old = zset.scores().put(member, score);
 
             if(old != null){
                 zset.ordered().remove(new ZMember(old, member));
             }
-            zset.ordered().add(new ZMember(longitude, member));
+            zset.ordered().add(new ZMember(score, member));
 
             int added = (old == null ? 1 : 0);
             out.write((":" + added + "\r\n").getBytes(StandardCharsets.UTF_8));
@@ -1408,6 +1416,29 @@ public class Main {
             return b;
         }
         return ((String) entry.value()).getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static long spread(long v){
+        v &= 0xFFFFFFFFL;
+        v = (v | (v << 16)) & 0x0000FFFF0000FFFFL;
+        v = (v | (v << 8))  & 0x00FF00FF00FF00FFL;
+        v = (v | (v << 4))  & 0x0F0F0F0F0F0F0F0FL;
+        v = (v | (v << 2))  & 0x3333333333333333L;
+        v = (v | (v << 1))  & 0x5555555555555555L;
+        return v;
+    }
+
+    private static long geoScore(double longtitude, double latitude){
+        double latOffset = (latitude - MIN_LAT) / (MAX_LAT - MIN_LAT);
+        double lonOffset = (longtitude - MIN_LON) / (MAX_LON - MIN_LON);
+
+        latOffset *= (1L << 26);
+        lonOffset *= (1L << 26);
+
+        long latN = (long)latOffset;
+        long lonN = (long)lonOffset;
+
+        return spread(latN) | spread(lonN);
     }
 
     private static boolean isAllowedInSubscribe(String name) {
