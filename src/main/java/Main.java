@@ -28,6 +28,9 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.Comparator;
 import java.util.Arrays;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 public class Main {
     private record Entry(Object value, long expiresAt) {}
@@ -35,6 +38,7 @@ public class Main {
     private record RedisStream(List<StreamEntry> entries){}
     private record ZMember(double score, String member) {}
     private record RedisZSet(Map<String, Double> scores, TreeSet<ZMember> ordered) {}
+    private record User(Set<String> flags, List<String> passwords) {}
     private static final Comparator<ZMember> Z_ORDER =
             Comparator.comparingDouble(ZMember::score).thenComparing(ZMember::member);
     private static final double MIN_LAT = -85.05112878;
@@ -57,6 +61,10 @@ public class Main {
     private static final Map<String, String> config = new ConcurrentHashMap<>();
     private static FileOutputStream aofOut = null;
     private static final Map<String, Set<OutputStream>> channelSubs = new ConcurrentHashMap<>();
+    private static final Map<String, User> users = new ConcurrentHashMap<>();
+    static {
+        users.put("default", new User(new HashSet<>(Set.of("nopass")), new ArrayList<>()));
+    }
 
     public static void main(String[] args) {
         System.out.println("Logs from your program will appear here!");
@@ -1423,14 +1431,42 @@ public class Main {
             out.write(encodeCommand(found));
         }
 
-        else if(name.equalsIgnoreCase("ACL") && command.size() >= 2
+        else if(name.equalsIgnoreCase("ACL") && command.size() >= 3
                 && command.get(1).equalsIgnoreCase("GETUSER")){
+            User u = users.get(command.get(2));
+
+            if(u == null){
+                out.write("*-1\r\n".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+
             out.write("*4\r\n".getBytes(StandardCharsets.UTF_8));
             writeBulk(out, "flags");
-            out.write("*1\r\n".getBytes(StandardCharsets.UTF_8));
-            writeBulk(out, "nopass");
+            out.write(encodeCommand(new ArrayList<>(u.flags())));
             writeBulk(out, "passwords");
-            out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+            out.write(encodeCommand(u.passwords()));
+        }
+
+        else if(name.equalsIgnoreCase("ACL") && command.size() >= 3 &&
+        command.get(1).equalsIgnoreCase("SETUSER")){
+            String username = command.get(2);
+
+            User u = users.computeIfAbsent(username, k -> new User(new HashSet<>(), new ArrayList<>()));
+
+            for(int i = 3; i < command.size(); i++){
+                String rule = command.get(i);
+
+                if(rule.startsWith(">")){
+                    String hash = sha256(rule.substring(1));
+
+                    if(!u.passwords().contains(hash)){
+                        u.passwords().add(hash);
+                    }
+                    u.flags().remove("nopass");
+                }
+            }
+
+            out.write("+OK\r\n".getBytes(StandardCharsets.UTF_8));
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
@@ -1581,6 +1617,17 @@ public class Main {
         double u = Math.sin((lat2r - lat1r) / 2);
         double v = Math.sin(Math.toRadians(lon2 - lon1) / 2);
         return 2.0 * EARTH_RADIUS * Math.asin(Math.sqrt(u * u + Math.cos(lat1r) * Math.cos(lat2r) * v * v));
+    }
+
+    private static String sha256(String s){
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest(s.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of.formatHex(hash);
+        }
+        catch (NoSuchAlgorithmException e){
+            throw new RuntimeException(e);
+        }
     }
 
     private static boolean isAllowedInSubscribe(String name) {
