@@ -1427,8 +1427,8 @@ public class Main {
                 && command.get(1).equalsIgnoreCase("GETUSER")){
             out.write("*2\r\n".getBytes(StandardCharsets.UTF_8));
             writeBulk(out, "flags");
-            writeBulk(out, "no pass");
-            out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+            out.write("*1\r\n".getBytes(StandardCharsets.UTF_8));
+            writeBulk(out, "nopass");
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
