@@ -1623,7 +1623,7 @@ public class Main {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             byte[] hash = md.digest(s.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of(formatHex(hash));
+            return HexFormat.of().formatHex(hash);
         }
         catch (NoSuchAlgorithmException e){
             throw new RuntimeException(e);
