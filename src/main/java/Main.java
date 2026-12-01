@@ -1270,7 +1270,7 @@ public class Main {
                 int x = (i < a.length) ? a[i] : 0;
                 int y = (i < b.length) ? b[i] : 0;
 
-                if(op.equals("OR")){
+                if(op.equalsIgnoreCase("OR")){
                     result[i] = (byte) (x | y);
                 }
                 else{
@@ -1280,6 +1280,15 @@ public class Main {
 
             store.put(dest, new Entry(result, Long.MAX_VALUE));
             out.write((":" + result.length + "\r\n").getBytes(StandardCharsets.UTF_8));
+        }
+
+        else if(name.equalsIgnoreCase("GEOADD")){
+            String key = command.get(1);
+            double longitude = Double.parseDouble(command.get(2));
+            double latitude = Double.parseDouble(command.get(3));
+            String member = command.get(4);
+
+            out.write(":1\r\n".getBytes(StandardCharsets.UTF_8));
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
