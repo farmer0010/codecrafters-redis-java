@@ -1438,7 +1438,7 @@ public class Main {
         long latN = (long)latOffset;
         long lonN = (long)lonOffset;
 
-        return spread(latN) | spread(lonN);
+        return spread(latN) | (spread(lonN) << 1);
     }
 
     private static boolean isAllowedInSubscribe(String name) {
