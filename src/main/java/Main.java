@@ -1429,7 +1429,7 @@ public class Main {
             writeBulk(out, "flags");
             out.write("*1\r\n".getBytes(StandardCharsets.UTF_8));
             writeBulk(out, "nopass");
-            out.write("*1\r\n".getBytes(StandardCharsets.UTF_8));
+            out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
             writeBulk(out, "passwords");
         }
 
