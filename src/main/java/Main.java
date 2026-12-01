@@ -1423,6 +1423,13 @@ public class Main {
             out.write(encodeCommand(found));
         }
 
+        else if(name.equalsIgnoreCase("ACL") && command.size() >= 2
+                && command.get(1).equalsIgnoreCase("GETUSER")){
+            out.write("*2\r\n".getBytes(StandardCharsets.UTF_8));
+            writeBulk(out, "flags");
+            out.write("*0\r\n".getBytes(StandardCharsets.UTF_8));
+        }
+
         else if(name.equalsIgnoreCase("TYPE")){
             String key = command.get(1);
             Entry entry = store.get(key);
