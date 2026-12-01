@@ -190,6 +190,7 @@ public class Main {
             OutputStream out = clientSocket.getOutputStream();
             Map<String, Long> watched = new HashMap<>();
             Set<String> subscribed = new HashSet<>();
+            String user = "default";
             List<String> command;
             boolean inMulti = false;
             List<List<String>> queued = new ArrayList<>();
@@ -208,6 +209,12 @@ public class Main {
                     out.write(encodeCommand(List.of("pong", "")));
                     continue;
                 }
+
+                if(name.equalsIgnoreCase("ACL") && command.get(1).equalsIgnoreCase("WHOAMI")){
+                    writeBulk(out, user);
+                    continue;
+                }
+
                 if(name.equalsIgnoreCase("MULTI")){
                     inMulti = true;
                     out.write("+OK\r\n".getBytes(StandardCharsets.UTF_8));
