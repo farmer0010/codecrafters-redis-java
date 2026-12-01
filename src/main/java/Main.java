@@ -1288,8 +1288,8 @@ public class Main {
             double latitude = Double.parseDouble(command.get(3));
             String member = command.get(4);
 
-            if(latitude < -180.0 || latitude > 180.0 || longitude < -85.05112878 || longitude > 85.051128780 ){
-                out.write(("-ERR invalid longitude,latitude pair" + longitude + ","+ latitude"\r\n").getBytes(StandardCharsets.UTF_8));
+            if(longitude < -180.0 || longitude > 180.0 || latitude < -85.05112878 || latitude > 85.051128780 ){
+                out.write(("-ERR invalid longitude,latitude pair " + longitude + "," + latitude + "\r\n").getBytes(StandardCharsets.UTF_8));
             }
 
             out.write(":1\r\n".getBytes(StandardCharsets.UTF_8));
