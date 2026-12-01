@@ -1425,10 +1425,12 @@ public class Main {
 
         else if(name.equalsIgnoreCase("ACL") && command.size() >= 2
                 && command.get(1).equalsIgnoreCase("GETUSER")){
-            out.write("*2\r\n".getBytes(StandardCharsets.UTF_8));
+            out.write("*4\r\n".getBytes(StandardCharsets.UTF_8));
             writeBulk(out, "flags");
             out.write("*1\r\n".getBytes(StandardCharsets.UTF_8));
             writeBulk(out, "nopass");
+            out.write("*1\r\n".getBytes(StandardCharsets.UTF_8));
+            writeBulk(out, "passwords");
         }
 
         else if(name.equalsIgnoreCase("TYPE")){
