@@ -213,6 +213,7 @@ public class Main {
 
                     if(u != null && u.passwords().contains(sha256(password))){
                         out.write("+OK\r\n".getBytes(StandardCharsets.UTF_8));
+                        user = username;
                     }
                     else{
                         out.write("-WRONGPASS invalid username-password pair or user is disabled.\r\n".getBytes(StandardCharsets.UTF_8));
