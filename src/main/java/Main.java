@@ -198,13 +198,32 @@ public class Main {
             OutputStream out = clientSocket.getOutputStream();
             Map<String, Long> watched = new HashMap<>();
             Set<String> subscribed = new HashSet<>();
-            String user = "default";
+            String user = users.get("default").flags().contains("nopass") ? "default" : null;
             List<String> command;
             boolean inMulti = false;
             List<List<String>> queued = new ArrayList<>();
 
             while ((command = readCommand(in)) != null) {
                 String name = command.get(0);
+
+                if(name.equalsIgnoreCase("AUTH") && command.size() >= 3){
+                    String username = command.get(1);
+                    String password = command.get(2);
+                    User u = users.get(username);
+
+                    if(u != null && u.passwords().contains(sha256(password))){
+                        out.write("+OK\r\n".getBytes(StandardCharsets.UTF_8));
+                    }
+                    else{
+                        out.write("-WRONGPASS invalid username-password pair or user is disabled.\r\n".getBytes(StandardCharsets.UTF_8));
+                    }
+                    continue;
+                }
+
+                if(user == null){
+                    out.write("-NOAUTH Authentication required.\r\n".getBytes(StandardCharsets.UTF_8));
+                    continue;
+                }
 
                 if(!subscribed.isEmpty() && !isAllowedInSubscribe(name)){
                     out.write(("-ERR Can't execute '" + name.toLowerCase()
@@ -220,20 +239,6 @@ public class Main {
 
                 if(name.equalsIgnoreCase("ACL") && command.size() >= 2 && command.get(1).equalsIgnoreCase("WHOAMI")){
                     writeBulk(out, user);
-                    continue;
-                }
-
-                if(name.equalsIgnoreCase("AUTH") && command.size() >= 3){
-                    String username = command.get(1);
-                    String password = command.get(2);
-                    User u = users.get(username);
-
-                    if(u != null && u.passwords().contains(sha256(password))){
-                        out.write("+OK\r\n".getBytes(StandardCharsets.UTF_8));
-                    }
-                    else{
-                        out.write("-WRONGPASS invalid username-password pair or user is disabled.\r\n".getBytes(StandardCharsets.UTF_8));
-                    }
                     continue;
                 }
 
