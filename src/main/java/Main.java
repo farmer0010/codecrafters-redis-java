@@ -223,6 +223,21 @@ public class Main {
                     continue;
                 }
 
+                if(name.equalsIgnoreCase("AUTH") && command.size() >= 3){
+                    String username = command.get(2);
+                    String password = command.get(3);
+
+                    User u = users.get(username);
+
+                    if(u != null && u.passwords().contains(sha256(password))){
+                        out.write(("+OK\r\n").getBytes(StandardCharsets.UTF_8));
+                    }
+                    else{
+                        out.write("-WRONGPASS invalid username-password pair or user is disabled.\r\n".getBytes(StandardCharsets.UTF_8));
+                    }
+                    continue;
+                }
+
                 if(name.equalsIgnoreCase("MULTI")){
                     inMulti = true;
                     out.write("+OK\r\n".getBytes(StandardCharsets.UTF_8));
